@@ -10,16 +10,51 @@ set -euo pipefail
 REQUIRED_EXACT=("## When to use" "## When not to use" "## Rules" "## Completion criteria")
 PROCESS_PATTERN='^## .*[Pp]rocess[[:space:]]*$'
 
-skills_dir="${1:-.agents/skills}"
-name_filter="${2:-}"
+registered_only=false
+pos_args=()
+while [[ $# -gt 0 ]]; do
+  case "$1" in
+    --registered-only)
+      registered_only=true
+      shift
+      ;;
+    *)
+      pos_args+=("$1")
+      shift
+      ;;
+  esac
+done
+
+skills_dir="${pos_args[0]:-.agents/skills}"
+name_filter="${pos_args[1]:-}"
 
 if [[ ! -d "$skills_dir" ]]; then
   echo "Error: skills directory not found: $skills_dir" >&2
   exit 1
 fi
 
+registered_list=""
+if [[ "$registered_only" == true && -f "$skills_dir/README.md" ]]; then
+  registered_list="$(python3 - "$skills_dir/README.md" <<'PY'
+import re, sys
+from pathlib import Path
+text = Path(sys.argv[1]).read_text(encoding="utf-8")
+names = set(re.findall(r"`([a-z0-9][a-z0-9-]*)/SKILL\.md`", text))
+for line in text.splitlines():
+    if line.strip().startswith("|"):
+        cells = [c.strip() for c in line.strip().strip("|").split("|")]
+        if len(cells) >= 2:
+            m = re.fullmatch(r"`([a-z0-9][a-z0-9-]*)`", cells[1])
+            if m:
+                names.add(m.group(1))
+print("\n".join(sorted(names)))
+PY
+)"
+fi
+
 errors=0
 count=0
+skipped_third_party=0
 matched_filter=0
 
 while IFS= read -r -d '' file; do
@@ -27,6 +62,12 @@ while IFS= read -r -d '' file; do
   dir="$(basename "$(dirname "$file")")"
   if [[ -n "$name_filter" && "$dir" != "$name_filter" ]]; then
     continue
+  fi
+  if [[ "$registered_only" == true && -n "$registered_list" ]]; then
+    if ! printf '%s\n' "$registered_list" | grep -qxF "$dir"; then
+      skipped_third_party=$((skipped_third_party + 1))
+      continue
+    fi
   fi
   matched_filter=1
   count=$((count + 1))
@@ -78,4 +119,8 @@ if (( errors > 0 )); then
   echo "Validation failed: $errors error(s) across $count skill(s)."
   exit 1
 fi
-echo "OK: checked $count skill(s), frontmatter and required sections are valid."
+if (( skipped_third_party > 0 )); then
+  echo "OK: checked $count registered skill(s), frontmatter and required sections are valid (skipped $skipped_third_party third-party skill(s))."
+else
+  echo "OK: checked $count skill(s), frontmatter and required sections are valid."
+fi

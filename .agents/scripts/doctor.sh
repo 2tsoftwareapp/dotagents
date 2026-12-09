@@ -4,7 +4,21 @@ set -euo pipefail
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 ROOT_DIR="$(cd "$SCRIPT_DIR/../.." && pwd)"
 
-target="${1:-}"
+registered_only=false
+target=""
+while [[ $# -gt 0 ]]; do
+  case "$1" in
+    --registered-only)
+      registered_only=true
+      shift
+      ;;
+    *)
+      target="$1"
+      shift
+      ;;
+  esac
+done
+
 if [[ -n "$target" ]]; then
   if [[ -d "$target/.agents" ]]; then
     AGENTS_DIR="$(cd "$target/.agents" && pwd)"
@@ -22,6 +36,17 @@ else
   else
     AGENTS_DIR="$ROOT_DIR"
   fi
+fi
+
+# In a shared global ~/.agents directory, third-party skills often coexist alongside
+# dotagents core skills; scope strict skill-contract checks to registered skills automatically.
+if [[ -n "${HOME:-}" && "$AGENTS_DIR" == "$(cd "$HOME" && pwd)/.agents" ]]; then
+  registered_only=true
+fi
+
+skill_scope_args=()
+if [[ "$registered_only" == true ]]; then
+  skill_scope_args=(--registered-only)
 fi
 
 echo "=== dotagents framework health check ==="
@@ -81,8 +106,8 @@ done
 # 3. Run validate-skills.sh and check-skill-collisions.py
 echo
 echo "[3/7] Checking skill validity & trigger collisions:"
-if "$AGENTS_DIR/scripts/validate-skills.sh" "$AGENTS_DIR/skills" && \
-   python3 "$AGENTS_DIR/scripts/check-skill-collisions.py" "$AGENTS_DIR/skills"; then
+if "$AGENTS_DIR/scripts/validate-skills.sh" ${skill_scope_args[@]+"${skill_scope_args[@]}"} "$AGENTS_DIR/skills" && \
+   python3 "$AGENTS_DIR/scripts/check-skill-collisions.py" ${skill_scope_args[@]+"${skill_scope_args[@]}"} "$AGENTS_DIR/skills"; then
   echo "  ✓ All skills pass format validation and have 0 trigger collisions"
 else
   echo "  ✗ Skill format or trigger collision error"
@@ -92,7 +117,7 @@ fi
 # 4. Run validate-framework.py (catalog sync, skill budget, script syntax, root hygiene)
 echo
 echo "[4/7] Checking framework invariants & script syntax:"
-if python3 "$AGENTS_DIR/scripts/validate-framework.py" "$AGENTS_DIR"; then
+if python3 "$AGENTS_DIR/scripts/validate-framework.py" ${skill_scope_args[@]+"${skill_scope_args[@]}"} "$AGENTS_DIR"; then
   echo "  ✓ Framework invariants and script syntax passed"
 else
   echo "  ✗ Framework invariant check failed"

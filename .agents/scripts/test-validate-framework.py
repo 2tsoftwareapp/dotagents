@@ -52,11 +52,17 @@ class TestValidateFramework(unittest.TestCase):
             agents = create_minimal_framework(Path(tmp))
             (agents / "skills" / "ghost-skill").mkdir()
             (agents / "skills" / "ghost-skill" / "SKILL.md").write_text(
-                "---\nname: ghost-skill\ndescription: ghost\n---\n", encoding="utf-8"
+                "---\nname: ghost-skill\ndescription: ghost\n---\n" + ("line\n" * 300),
+                encoding="utf-8",
             )
             res = run_validator(str(agents))
             self.assertNotEqual(res.returncode, 0)
             self.assertIn("Unregistered skill 'ghost-skill'", res.stderr)
+
+            # With --registered-only, third-party/unregistered skills are skipped cleanly
+            res_reg = run_validator("--registered-only", str(agents))
+            self.assertEqual(res_reg.returncode, 0, res_reg.stderr)
+            self.assertIn("1 third-party skipped", res_reg.stdout)
 
     def test_stale_readme_entry_fails(self) -> None:
         with tempfile.TemporaryDirectory() as tmp:

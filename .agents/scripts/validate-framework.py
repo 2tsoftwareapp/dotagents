@@ -68,7 +68,7 @@ def parse_readme_skills(readme_path: Path) -> set[str]:
     return registered
 
 
-def check_skill_catalog(skills_dir: Path) -> list[str]:
+def check_skill_catalog(skills_dir: Path, registered_only: bool = False) -> list[str]:
     errors: list[str] = []
     readme_path = skills_dir / "README.md"
     if not readme_path.is_file():
@@ -81,12 +81,13 @@ def check_skill_catalog(skills_dir: Path) -> list[str]:
     disk_skills = discover_disk_skills(skills_dir)
     readme_skills = parse_readme_skills(readme_path)
 
-    unregistered = sorted(disk_skills - readme_skills)
-    for name in unregistered:
-        errors.append(
-            f"Unregistered skill '{name}' in {skills_dir / name / 'SKILL.md'}\n"
-            f"  Fix: add `{name}` to {readme_path} so agents can discover it, or remove the stale directory."
-        )
+    if not registered_only:
+        unregistered = sorted(disk_skills - readme_skills)
+        for name in unregistered:
+            errors.append(
+                f"Unregistered skill '{name}' in {skills_dir / name / 'SKILL.md'}\n"
+                f"  Fix: add `{name}` to {readme_path} so agents can discover it, or remove the stale directory."
+            )
 
     missing_on_disk = sorted(readme_skills - disk_skills)
     for name in missing_on_disk:
@@ -97,9 +98,17 @@ def check_skill_catalog(skills_dir: Path) -> list[str]:
     return errors
 
 
-def check_skill_line_budget(skills_dir: Path, max_lines: int) -> list[str]:
+def check_skill_line_budget(
+    skills_dir: Path, max_lines: int, registered_only: bool = False
+) -> list[str]:
     errors: list[str] = []
-    for name in sorted(discover_disk_skills(skills_dir)):
+    disk_skills = discover_disk_skills(skills_dir)
+    if registered_only:
+        readme_skills = parse_readme_skills(skills_dir / "README.md")
+        target_skills = sorted(disk_skills & readme_skills)
+    else:
+        target_skills = sorted(disk_skills)
+    for name in target_skills:
         skill_file = skills_dir / name / "SKILL.md"
         line_count = len(skill_file.read_text(encoding="utf-8").splitlines())
         if line_count > max_lines:
@@ -186,6 +195,11 @@ def main(argv: list[str] | None = None) -> int:
         default=DEFAULT_MAX_SKILL_LINES,
         help=f"Maximum allowed lines in a SKILL.md file (default: {DEFAULT_MAX_SKILL_LINES}).",
     )
+    parser.add_argument(
+        "--registered-only",
+        action="store_true",
+        help="Validate only skills registered in skills/README.md (ignore third-party skills in shared global dirs).",
+    )
     args = parser.parse_args(argv)
 
     agents_dir = Path(args.agents_dir).resolve()
@@ -196,8 +210,12 @@ def main(argv: list[str] | None = None) -> int:
     repo_root = resolve_repo_root(agents_dir, args.repo_root)
 
     errors: list[str] = []
-    errors.extend(check_skill_catalog(agents_dir / "skills"))
-    errors.extend(check_skill_line_budget(agents_dir / "skills", args.max_skill_lines))
+    errors.extend(check_skill_catalog(agents_dir / "skills", registered_only=args.registered_only))
+    errors.extend(
+        check_skill_line_budget(
+            agents_dir / "skills", args.max_skill_lines, registered_only=args.registered_only
+        )
+    )
     errors.extend(check_script_syntax(agents_dir / "scripts"))
     errors.extend(check_root_report_hygiene(repo_root))
 
@@ -207,11 +225,15 @@ def main(argv: list[str] | None = None) -> int:
             print(f"  [{idx}] {err}", file=sys.stderr)
         return 1
 
-    skill_count = len(discover_disk_skills(agents_dir / "skills"))
+    disk_skills = discover_disk_skills(agents_dir / "skills")
+    readme_skills = parse_readme_skills(agents_dir / "skills" / "README.md")
+    checked_count = len(disk_skills & readme_skills) if args.registered_only else len(disk_skills)
+    third_party_count = len(disk_skills - readme_skills) if args.registered_only else 0
     sh_count = len(list((agents_dir / "scripts").glob("*.sh"))) if (agents_dir / "scripts").is_dir() else 0
     py_count = len(list((agents_dir / "scripts").glob("*.py"))) if (agents_dir / "scripts").is_dir() else 0
+    extra_note = f", {third_party_count} third-party skipped" if third_party_count else ""
     print(
-        f"OK: framework invariants passed ({skill_count} synced skills, "
+        f"OK: framework invariants passed ({checked_count} synced skills{extra_note}, "
         f"{sh_count} sh + {py_count} py scripts syntax-valid, root hygiene clean)."
     )
     return 0

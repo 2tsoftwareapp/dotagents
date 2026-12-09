@@ -69,12 +69,32 @@ def tokenize(text: str) -> set[str]:
     return tokens
 
 
+def parse_registered_skills(skills_dir: Path) -> set[str]:
+    readme = skills_dir / "README.md"
+    if not readme.is_file():
+        return set()
+    content = readme.read_text(encoding="utf-8")
+    names = set(re.findall(r"`([a-z0-9][a-z0-9-]*)/SKILL\.md`", content))
+    for line in content.splitlines():
+        if not line.strip().startswith("|"):
+            continue
+        cells = [c.strip() for c in line.strip().strip("|").split("|")]
+        if len(cells) >= 2:
+            m = re.fullmatch(r"`([a-z0-9][a-z0-9-]*)`", cells[1])
+            if m:
+                names.add(m.group(1))
+    return names
+
+
 def find_collisions(
-    skills_dir: Path, threshold: float
+    skills_dir: Path, threshold: float, registered_only: bool = False
 ) -> tuple[int, list[tuple[str, str, float, list[str]]]]:
+    allowed = parse_registered_skills(skills_dir) if registered_only else set()
     skill_tokens: list[tuple[str, set[str]]] = []
     for child in sorted(skills_dir.iterdir()):
         if not child.is_dir() or child.name.startswith("."):
+            continue
+        if registered_only and allowed and child.name not in allowed:
             continue
         skill_file = child / "SKILL.md"
         if not skill_file.is_file():
@@ -115,6 +135,11 @@ def main(argv: list[str] | None = None) -> int:
         default=DEFAULT_THRESHOLD,
         help=f"Jaccard similarity threshold for flagging a collision (default: {DEFAULT_THRESHOLD})",
     )
+    parser.add_argument(
+        "--registered-only",
+        action="store_true",
+        help="Check collisions only among skills registered in skills/README.md.",
+    )
     args = parser.parse_args(argv)
 
     skills_dir = Path(args.skills_dir).resolve()
@@ -122,7 +147,9 @@ def main(argv: list[str] | None = None) -> int:
         print(f"Error: skills directory not found: {skills_dir}", file=sys.stderr)
         return 1
 
-    count, collisions = find_collisions(skills_dir, args.threshold)
+    count, collisions = find_collisions(
+        skills_dir, args.threshold, registered_only=args.registered_only
+    )
     if collisions:
         print(
             f"FAIL: detected {len(collisions)} skill trigger collision(s) (threshold >= {args.threshold:.2f}):",
