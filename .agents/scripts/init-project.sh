@@ -4,22 +4,33 @@ set -euo pipefail
 usage() {
   cat <<'USAGE'
 Usage:
-  init-project.sh [--force] [--create] <target-project-dir>
+  init-project.sh [--force | --upgrade] [--create] [--detect] <target-project-dir>
 
-Initialize the .agents/ structure and AGENTS.md for a new repository from the dotagents framework.
+Initialize or upgrade the .agents/ structure and AGENTS.md for a repository from dotagents.
 The target directory must already exist; pass --create (-c) to create it when missing.
-Safe by default: does NOT overwrite existing files (such as .agents/rules/project.md, AGENTS.md, ...)
-unless the --force flag is passed.
+
+Modes & options:
+  (default)       Safe install: does NOT overwrite existing files.
+  --upgrade, -u   Refresh framework files (.agents/scripts, skills, template, tools, core rules)
+                  while preserving user files (root AGENTS.md, .agents/rules/project.md,
+                  .agents/guardrails.json, .agents/memory/*).
+  --force, -f     Overwrite every copied file.
+  --create, -c    Create the target directory if it does not exist.
+  --detect, -d    Auto-detect repository stack and pre-fill TODO sections in .agents/rules/project.md.
 
 Examples:
   ./init-project.sh ~/tx/GitHub/my-new-app
+  ./init-project.sh --detect ~/tx/GitHub/my-existing-app
+  ./init-project.sh --upgrade ~/tx/GitHub/my-existing-app
   ./init-project.sh --create ~/tx/GitHub/my-new-app
   ./init-project.sh --force ~/tx/GitHub/my-new-app
 USAGE
 }
 
 force=false
+upgrade=false
 create=false
+detect=false
 target_arg=""
 
 while [[ $# -gt 0 ]]; do
@@ -28,8 +39,16 @@ while [[ $# -gt 0 ]]; do
       force=true
       shift
       ;;
+    --upgrade|-u)
+      upgrade=true
+      shift
+      ;;
     --create|-c)
       create=true
+      shift
+      ;;
+    --detect|-d)
+      detect=true
       shift
       ;;
     -h|--help)
@@ -70,14 +89,34 @@ fi
 TARGET="$(cd "$target_arg" && pwd)"
 
 
+is_upgrade_protected() {
+  local rel="$1"
+  case "$rel" in
+    AGENTS.md|.agents/rules/project.md|.agents/guardrails.json|.agents/memory/*)
+      return 0
+      ;;
+    *)
+      return 1
+      ;;
+  esac
+}
+
 copy_file_safe() {
   local src="$1"
   local dest="$2"
   local rel="$3"
 
   mkdir -p "$(dirname "$dest")"
-  if [[ -f "$dest" && "$force" != true ]]; then
-    echo "  - Kept (already exists): $rel"
+  if [[ -f "$dest" ]]; then
+    if [[ "$force" == true ]]; then
+      cp "$src" "$dest"
+      echo "  + Overwritten: $rel"
+    elif [[ "$upgrade" == true ]] && ! is_upgrade_protected "$rel"; then
+      cp "$src" "$dest"
+      echo "  ^ Upgraded: $rel"
+    else
+      echo "  - Kept (already exists): $rel"
+    fi
   else
     cp "$src" "$dest"
     echo "  + Copied: $rel"
@@ -102,7 +141,15 @@ done
 # Ensure scripts are executable
 chmod +x "$TARGET/.agents/scripts/"*.sh "$TARGET/.agents/scripts/"*.py 2>/dev/null || true
 
+# Optional stack auto-detection to pre-fill project.md TODOs
+if [[ "$detect" == true ]] && [[ -f "$TARGET/.agents/scripts/detect-stack.py" ]]; then
+  echo
+  echo "==> Detecting repository stack..."
+  python3 "$TARGET/.agents/scripts/detect-stack.py" "$TARGET" --write
+fi
+
 echo "==> Initialized successfully!"
 echo "Next steps:"
-echo "  1. Open: $TARGET/.agents/rules/project.md and fill in the stack and the test/run commands for the project."
-echo "  2. Run: $TARGET/.agents/scripts/doctor.sh to check integrity."
+echo "  1. Review $TARGET/.agents/rules/project.md (or run: python3 $TARGET/.agents/scripts/detect-stack.py $TARGET --write)."
+echo "  2. Optional: copy $TARGET/.agents/template/guardrails.json to $TARGET/.agents/guardrails.json."
+echo "  3. Run: $TARGET/.agents/scripts/doctor.sh to check integrity."

@@ -4,15 +4,15 @@ The goal is to turn memory into a **knowledge base that can be searched, verifie
 
 > ### ⚡ One-Prompt Setup
 >
-> Pick the prompt that fits your need and send it to your AI coding agent (Claude Code, Cursor, Windsurf, Roo-Code, Omp, Codex...):
+> Pick the prompt that fits your need and send it to your AI coding agent (Claude Code, Cursor, Windsurf, Roo-Code, Antigravity, Codex...):
 >
-> #### 🌐 Prompt 1: Global setup (run once per machine)
-> Set up the `~/.agents/` framework as the shared baseline, skill set and global memory for every project:
+> #### 🌐 Prompt 1: Global setup (brand-new machine or existing tools — run once per machine)
+> Set up `~/.agents/` as the shared baseline, skill set and global memory, then safely wire any already-installed tools (Claude Code, Codex, Gemini/Antigravity) without overwriting existing configs or skills:
 >
 > ````markdown
-> Install the global `dotagents` framework on this machine:
+> Install the global `dotagents` framework on this machine and wire my installed coding tools safely:
 >
-> 1. Run the following bash snippet to download and install safely into ~/.agents:
+> 1. Run the following bash snippet to download and install safely into ~/.agents (never overwrites existing files):
 > ```bash
 > bash -euo pipefail -c '
 >   TMP_DIR="$(mktemp -d)"
@@ -20,35 +20,64 @@ The goal is to turn memory into a **knowledge base that can be searched, verifie
 >   git clone --depth 1 https://github.com/2tsoftwareapp/dotagents.git "$TMP_DIR"
 >   "$TMP_DIR/.agents/scripts/init-global.sh"
 >   chmod +x ~/.agents/scripts/*.sh ~/.agents/scripts/*.py
->   ~/.agents/scripts/doctor.sh
+>   ~/.agents/scripts/wire-tools.sh --dry-run
 > '
 > ```
-> 2. Make sure your agent configuration reads `~/.agents/AGENTS.md` as Global Instructions.
-> 3. Summarize the check results from doctor.sh.
+> 2. Review the `--dry-run` output from `wire-tools.sh`, then run `~/.agents/scripts/wire-tools.sh` to wire installed tools (`~/.claude`, `~/.codex`, `~/.gemini`) using non-destructive marked blocks and symlinks for missing skills only.
+> 3. Run `~/.agents/scripts/doctor.sh` and summarize the preflight, wired tools and health check results.
 > ````
 >
 > #### 📁 Prompt 2: Project setup (run inside each repository)
-> Initialize a local `.agents/` structure and `AGENTS.md`, and detect the technical stack of the project:
+> Initialize `.agents/` and `AGENTS.md`, auto-detect the stack and commands into `.agents/rules/project.md`, and optionally wire project adapters (`.cursor/rules/dotagents.mdc`, `CLAUDE.md`):
 >
 > ````markdown
 > Integrate the `dotagents` framework into the current repository:
 >
-> 1. Run the following bash snippet to download and install safely:
+> 1. Run the following bash snippet to install and auto-detect the project stack:
 > ```bash
 > bash -euo pipefail -c '
 >   TMP_DIR="$(mktemp -d)"
 >   trap "rm -rf \"$TMP_DIR\"" EXIT
 >   git clone --depth 1 https://github.com/2tsoftwareapp/dotagents.git "$TMP_DIR"
->   "$TMP_DIR/.agents/scripts/init-project.sh" .
+>   "$TMP_DIR/.agents/scripts/init-project.sh" --detect .
 >   chmod +x .agents/scripts/*.sh .agents/scripts/*.py
->   ./.agents/scripts/doctor.sh
+>   ./.agents/scripts/wire-tools.sh --project . --dry-run
 > '
 > ```
-> 2. Open `.agents/rules/project.md` and, based on the current codebase (package.json, Cargo.toml, go.mod, README, etc.), fill in: technical stack, test/build/lint commands and the main business conventions.
-> 3. Re-run `./.agents/scripts/doctor.sh` and summarize which files were integrated.
+> 2. Review `.agents/rules/project.md` and complete any remaining `TODO` fields (architecture boundaries, banned patterns, feature map and runtime verification commands).
+> 3. If `.cursor/` or `CLAUDE.md` exists in this repo, run `./.agents/scripts/wire-tools.sh --project .` to wire project adapters safely.
+> 4. Optional: copy `.agents/template/guardrails.json` to `.agents/guardrails.json` and tailor banned patterns / import boundaries to this codebase.
+> 5. Run `./.agents/scripts/doctor.sh` and summarize which files were integrated and verified.
+> ````
+>
+> #### 🔄 Prompt 3: Safe upgrade (already using `dotagents`)
+> Refresh framework scripts, core rules, skills and templates while preserving your `memory/`, `outputs/`, `AGENTS.md`, `rules/project.md` and `guardrails.json`:
+>
+> ````markdown
+> Safely upgrade `dotagents` to the latest version without overwriting my custom project rules or memory:
+>
+> 1. Run the upgrade snippet (choose global, project, or both):
+> ```bash
+> bash -euo pipefail -c '
+>   TMP_DIR="$(mktemp -d)"
+>   trap "rm -rf \"$TMP_DIR\"" EXIT
+>   git clone --depth 1 https://github.com/2tsoftwareapp/dotagents.git "$TMP_DIR"
+>   # Global upgrade (preserves ~/.agents/memory, outputs, guardrails.json):
+>   if [[ -d ~/.agents ]]; then
+>     "$TMP_DIR/.agents/scripts/init-global.sh" --upgrade
+>     ~/.agents/scripts/doctor.sh
+>   fi
+>   # Project upgrade (if inside a repo with .agents/; preserves AGENTS.md, project.md, guardrails.json, memory):
+>   if [[ -d .agents ]]; then
+>     "$TMP_DIR/.agents/scripts/init-project.sh" --upgrade .
+>     ./.agents/scripts/doctor.sh
+>   fi
+> '
+> ```
+> 2. Summarize what was upgraded and confirm `doctor.sh` passed with 0 errors.
 > ````
 
-**Before you run the setup prompts:** both commands clone `main` and execute the installer without pinning a revision. Read `.agents/scripts/init-global.sh` and `.agents/scripts/init-project.sh` first, or pin a commit (`git -C "$TMP_DIR" checkout <sha>`) when you need a repeatable, auditable install.
+**Before you run the setup prompts:** these commands clone `main` and execute the installer without pinning a revision. Read `.agents/scripts/init-global.sh`, `.agents/scripts/init-project.sh` and `.agents/scripts/wire-tools.sh` first, or pin a commit (`git -C "$TMP_DIR" checkout <sha>`) when you need a repeatable, auditable install.
 
 ## 1. Design principles
 1. **Single source of truth:** keep rules, skills, MCP config, tools, scripts, templates and memory in `.agents/`.
@@ -104,16 +133,21 @@ In this template set, custom configuration lives under `.agents/`; the root `AGE
 
 ### Global
 
-1. Run the global installer: `./.agents/scripts/init-global.sh` (installs into `~/.agents/` by default and does not overwrite existing files unless you pass `--force`).
-2. Configure your agent to read `~/.agents/AGENTS.md` using that tool's own global instruction mechanism. **Not every agent reads `~/.agents/` automatically**; `.agents/` is a storage convention, not an auto-loading mechanism shared by all tools.
-3. Run `~/.agents/scripts/doctor.sh` to check system health.
+1. Run the global installer: `./.agents/scripts/init-global.sh` (installs into `~/.agents/` by default; use `--upgrade` to refresh framework files while preserving `memory/` and `outputs/`, or `--force` to overwrite everything).
+2. Wire installed coding tools (Claude Code, Codex, Gemini/Antigravity) safely without clobbering existing configs/skills:
+   ```bash
+   ~/.agents/scripts/wire-tools.sh --dry-run
+   ~/.agents/scripts/wire-tools.sh
+   ```
+3. Run `~/.agents/scripts/doctor.sh` to check environment preflight and system health.
 
 ### Per project
 
-1. Run the initializer: `./.agents/scripts/init-project.sh <repository-directory>`.
-2. Fill in `.agents/rules/project.md`: stack, verification commands, architecture and local constraints.
-3. Run `./.agents/scripts/doctor.sh` to check.
-4. Run `git status` to confirm you only commit the right files. Never put credentials or sensitive data in the repository.
+1. Run the initializer with stack auto-detection: `./.agents/scripts/init-project.sh --detect <repository-directory>` (use `--upgrade` later to update framework scripts/skills while keeping `AGENTS.md`, `rules/project.md`, `guardrails.json`, and `memory/`).
+2. Review `.agents/rules/project.md` and optionally copy `.agents/template/guardrails.json` to `.agents/guardrails.json`.
+3. Optional: wire project-level tool adapters (`.cursor/rules/dotagents.mdc`, `CLAUDE.md`): `./.agents/scripts/wire-tools.sh --project <repository-directory>`.
+4. Run `./.agents/scripts/doctor.sh` to check.
+5. Run `git status` to confirm you only commit the right files. Never put credentials or sensitive data in the repository.
 
 ### Integrating other tools
 

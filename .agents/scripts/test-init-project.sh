@@ -65,14 +65,30 @@ fi
   fi
 )
 
-# Scenario 3: Test --force overwrite
+# Scenario 3: Test --upgrade refreshes framework files while preserving user-owned files
+echo "# STALE FRAMEWORK RULE" > "$TEMP_TARGET/.agents/rules/security.md"
+"$SCRIPT_DIR/init-project.sh" --upgrade "$TEMP_TARGET"
+if ! grep -q "CUSTOM PROJECT RULES DO NOT OVERWRITE" "$TEMP_TARGET/.agents/rules/project.md"; then
+  echo "FAIL: --upgrade overwrote .agents/rules/project.md!" >&2
+  exit 1
+fi
+if ! grep -q "CUSTOM ROOT AGENTS" "$TEMP_TARGET/AGENTS.md"; then
+  echo "FAIL: --upgrade overwrote root AGENTS.md!" >&2
+  exit 1
+fi
+if grep -q "STALE FRAMEWORK RULE" "$TEMP_TARGET/.agents/rules/security.md"; then
+  echo "FAIL: --upgrade did not refresh .agents/rules/security.md!" >&2
+  exit 1
+fi
+
+# Scenario 4: Test --force overwrite
 "$SCRIPT_DIR/init-project.sh" --force "$TEMP_TARGET"
 if grep -q "CUSTOM PROJECT RULES DO NOT OVERWRITE" "$TEMP_TARGET/.agents/rules/project.md"; then
   echo "FAIL: --force did not overwrite .agents/rules/project.md!" >&2
   exit 1
 fi
 
-# Scenario 4: doctor.sh must fail when a required directory is missing
+# Scenario 5: doctor.sh must fail when a required directory is missing
 rm -rf "$TEMP_TARGET/.agents/memory"
 if "$TEMP_TARGET/.agents/scripts/doctor.sh" >/dev/null 2>&1; then
   echo "FAIL: doctor.sh reported success although .agents/memory is missing!" >&2

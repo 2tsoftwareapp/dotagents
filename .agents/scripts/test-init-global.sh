@@ -74,7 +74,20 @@ fi
   fi
 )
 
-# Scenario 7: --force overwrites existing files
+# Scenario 7: --upgrade refreshes framework files while preserving user memory
+echo "# USER MEMORY ENTRY" > "$TEMP_TARGET/memory/INDEX.md"
+"$SCRIPT_DIR/init-global.sh" --upgrade "$TEMP_TARGET"
+if grep -q "CUSTOM LANGUAGE RULES" "$TEMP_TARGET/rules/language.md"; then
+  echo "FAIL: --upgrade did not refresh rules/language.md!" >&2
+  exit 1
+fi
+if ! grep -q "USER MEMORY ENTRY" "$TEMP_TARGET/memory/INDEX.md"; then
+  echo "FAIL: --upgrade overwrote user memory/INDEX.md!" >&2
+  exit 1
+fi
+
+# Scenario 8: --force overwrites existing files
+echo "# CUSTOM GLOBAL AGENTS" > "$TEMP_TARGET/AGENTS.md"
 "$SCRIPT_DIR/init-global.sh" --force "$TEMP_TARGET"
 if grep -q "CUSTOM GLOBAL AGENTS" "$TEMP_TARGET/AGENTS.md"; then
   echo "FAIL: --force did not overwrite AGENTS.md!" >&2

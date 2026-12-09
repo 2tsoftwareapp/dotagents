@@ -30,6 +30,10 @@ Operational and integrity-check tooling for the dotagents framework:
 - `promote-skill.py` — Check completeness and syntax, then move a skill draft from staging to the official skills directory (project or global).
 - `test-skill-distiller.py` — Automated unit tests for extraction, duplicate detection, and skill promotion.
 
-### 4. Init & install
-- `init-global.sh [--force] [target-dir]` — Initialize the global dotagents structure (Global Framework) for the user in `~/.agents/` (or the given target directory); safe by default and never overwrites unless `--force` is passed.
-- `init-project.sh [--force] [--create] <target-dir>` — Safely initialize the `.agents/` structure and `AGENTS.md` into a target repository (by default it does not overwrite customized files such as `project.md` or `AGENTS.md` unless the `--force` flag is passed).
+### 4. Init, upgrade & tool wiring
+- `init-global.sh [--upgrade | --force] [target-dir]` — Initialize or upgrade the global dotagents structure in `~/.agents/` (or the given target directory). Default preserves all existing files; `--upgrade` refreshes framework files while preserving `memory/`, `outputs/` and `guardrails.json`; `--force` overwrites everything.
+- `init-project.sh [--upgrade | --force] [--create] [--detect] <target-dir>` — Initialize or upgrade `.agents/` and `AGENTS.md` in a target repository. `--upgrade` refreshes framework files while preserving root `AGENTS.md`, `rules/project.md`, `guardrails.json` and `memory/`; `--detect` runs `detect-stack.py --write` to pre-fill `TODO`s in `project.md`.
+- `wire-tools.sh [--dry-run] [--uninstall] [--project <repo-dir>]` — Safely wire installed coding tools (Claude Code, Codex, Gemini/Antigravity, Cursor) to `dotagents` using idempotent marked blocks and non-clobbering skill symlinks.
+- `detect-stack.py [--write] [repo-dir]` — Auto-detect Node/Bun, Python, Go, or Rust stack and commands to bootstrap `TODO` lines in `.agents/rules/project.md`.
+- `test-wire-tools.sh` — Integration test for `wire-tools.sh`.
+- `test-detect-stack.py` — Unit tests for `detect-stack.py`.

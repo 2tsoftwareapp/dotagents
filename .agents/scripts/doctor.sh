@@ -30,6 +30,28 @@ echo
 
 failures=0
 
+# 0. Environment preflight (python3 >= 3.9, git, optional rg)
+echo "[0/7] Environment preflight:"
+if command -v python3 >/dev/null 2>&1 && python3 -c "import sys; raise SystemExit(0 if sys.version_info >= (3, 9) else 1)"; then
+  py_ver="$(python3 -c 'import sys; print(f"{sys.version_info.major}.{sys.version_info.minor}")')"
+  echo "  ✓ python3 ($py_ver >= 3.9)"
+else
+  echo "  ✗ python3 >= 3.9 is required"
+  failures=$((failures + 1))
+fi
+if command -v git >/dev/null 2>&1; then
+  echo "  ✓ git"
+else
+  echo "  ✗ git is required"
+  failures=$((failures + 1))
+fi
+if command -v rg >/dev/null 2>&1; then
+  echo "  ✓ rg (ripgrep — fast memory search)"
+else
+  echo "  ! rg not installed (optional: search-memory.sh will fall back to Python)"
+fi
+echo
+
 # 1. Check the core directory structure
 echo "[1/7] Checking core directories:"
 required_dirs=("rules" "skills" "scripts" "template" "memory")
@@ -107,8 +129,9 @@ if python3 "$AGENTS_DIR/scripts/test-validate-memory.py" && \
    python3 "$AGENTS_DIR/scripts/test-guardrails.py" && \
    python3 "$AGENTS_DIR/scripts/test-skill-collisions.py" && \
    python3 "$AGENTS_DIR/scripts/test-check-diff-invariants.py" && \
+   python3 "$AGENTS_DIR/scripts/test-detect-stack.py" && \
    python3 "$AGENTS_DIR/scripts/test-skill-distiller.py" >/dev/null; then
-  echo "  ✓ Unit tests passing (validate-memory, search-memory, validate-framework, guardrails, skill-collisions, diff-invariants, skill-distiller)"
+  echo "  ✓ Unit tests passing (validate-memory, search-memory, validate-framework, guardrails, skill-collisions, diff-invariants, detect-stack, skill-distiller)"
 else
   echo "  ✗ Unit tests failed"
   failures=$((failures + 1))

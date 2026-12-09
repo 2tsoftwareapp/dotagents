@@ -12,7 +12,7 @@ Every agent and session follows **SPARC** (Specification, Pseudocode, Architectu
 
 **Depth (decide yourself, do not print it in chat):** small fix → inline S/C; medium feature → a trimmed file gate; large feature / new business area → full gate + `sdlc-*` fleet (section 10). Do not ask the user "which process" when the task already implies it. Depth never waives the approval gate in section 0.
 
-**Knowledge sources (in order):** requirements + attached files → SPARC artifacts in the repo → project rules → repo/project memory (`scripts/search-memory.sh`, see section 1) → ai-memory (`memory_query` → `memory_read_page`) → technical knowledge and codebase via XERJ (`xerj_search` / `xerj_def` / `xerj_code_search`) → domain MCP when a ticket/MR is needed → ask the user.
+**Knowledge sources (in order, skipping optional tools that are not installed):** requirements + attached files → SPARC artifacts in the repo → project rules → repo/project memory (`scripts/search-memory.sh`, see section 1) → *(optional)* `ai-memory` (`memory_query` → `memory_read_page`) → *(optional)* XERJ (`xerj_search` / `xerj_def` / `xerj_code_search`) → *(optional)* domain MCP when a ticket/MR is needed → ask the user.
 
 ---
 
@@ -50,7 +50,7 @@ Every task that **changes state** (code, config, files, data, external systems) 
 - Trace code, data flow and existing patterns; `context.md` for a new subsystem or high risk.
 - Reuse repo patterns; record technical decisions briefly.
 - Approve before plan/implement when using the full gate.
-- For large codebase lookups or AST definitions, prefer `xerj_def` / `xerj_search` to get exact `file:line` and symbols instead of flooding context with raw `grep`.
+- For large codebase lookups or AST definitions, prefer `xerj_def` / `xerj_search` (if XERJ is installed; otherwise use `rg` / targeted symbol search) to get exact `file:line` and symbols instead of flooding context with raw `grep`.
 
 ## 4. Definition of Done (DoD)
 
@@ -66,11 +66,11 @@ Every task that **changes state** (code, config, files, data, external systems) 
 ## 6. Implementation
 
 - Follow the todo checklist approved in section 0 and `tasks.md`; use pseudocode for complex logic.
-- Read `~/.agents/skills/karpathy-guidelines/SKILL.md` before editing code.
+- Read `~/.agents/skills/karpathy-guidelines/SKILL.md` if installed (optional); otherwise follow `.agents/skills/implementation/SKILL.md`.
 - TDD-first when the repo has tests; minimal diff; no refactoring outside scope.
 - Mark a task **completed** only with evidence (tests run).
-- Wiki notes: `ai-memory-durable-pages` skill plus an explicit user request — never call `memory_write_page` on your own.
-- Reference coding: when facing an unfamiliar library/API or hitting the same error twice, use `xerj-code` (`xerj_code_search`) to look up the canonical solution from the reference repository corpus before writing code.
+- Wiki notes (if `ai-memory` is installed): require `ai-memory-durable-pages` skill plus an explicit user request — never call `memory_write_page` on your own.
+- Reference coding (if `xerj-code` is installed): when facing an unfamiliar library/API or hitting the same error twice, use `xerj_code_search` to look up the canonical solution before writing code.
 - Blocker or scope change → stop, return to the section 0 gate for additional approval, inform the user.
 
 ## 7. Verification & self-review
@@ -94,9 +94,11 @@ Every task that **changes state** (code, config, files, data, external systems) 
 
 ---
 
-## 10. Fleet, skills & MCP (when delegating or on large tasks)
+## 10. Fleet, skills & MCP (optional — when delegating or on large tasks)
 
-| Role | Agent `~/.agents/agents/…` | Output |
+If custom role agents (`~/.agents/agents/sdlc-*`) are installed in your environment, map roles as below; otherwise run the matching skill directly from `.agents/skills/`:
+
+| Role | Optional agent `~/.agents/agents/…` | Output |
 |---------|------------------------------|--------|
 | Spec | `sdlc-requirements-analyst` | `requirements.md` |
 | Context | `sdlc-context-architect` | `context.md` |
@@ -105,7 +107,7 @@ Every task that **changes state** (code, config, files, data, external systems) 
 | Verify | `sdlc-verifier` | vs `dod.md` |
 | Review / ship / debug / security | `sdlc-code-reviewer`, `sdlc-ship-readiness`, `sdlc-debugger`, `sdlc-security-auditor` | per `AGENT.md` |
 
-Playbook: `~/.agents/agents/_shared/SKILLS-MCP.md`. Meta-skill: `using-agent-skills`. Implementation: `test-driven-development` + `karpathy-guidelines`. MCP: read memory and tickets first; verification means local/CI commands and is never replaced by MCP.
+Optional playbook (if installed): `~/.agents/agents/_shared/SKILLS-MCP.md`. MCP: read memory and tickets first; verification means local/CI commands and is never replaced by MCP.
 
 **Picking a skill:** read `skills/README.md` to classify the task and choose the relevant skill; load only the chosen `SKILL.md`, not the whole set. Skills explain how to work; templates standardize output; rules define mandatory requirements.
 

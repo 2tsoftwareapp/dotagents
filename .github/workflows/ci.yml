@@ -26,3 +26,4 @@ jobs:
           ./.agents/scripts/doctor.sh
           ./.agents/scripts/test-init-project.sh
           ./.agents/scripts/test-init-global.sh
+          ./.agents/scripts/test-wire-tools.sh

@@ -4,27 +4,37 @@ set -euo pipefail
 usage() {
   cat <<'USAGE'
 Usage:
-  init-global.sh [--force] [target-dir]
+  init-global.sh [--force | --upgrade] [target-dir]
 
-Initialize the global dotagents structure (Global Framework) for the user.
+Initialize or upgrade the global dotagents structure (Global Framework) for the user.
 Installs into: ~/.agents by default (or the given target directory).
 
-Safe by default: does NOT overwrite existing files unless the --force (-f) flag is passed.
+Modes:
+  (default)       Safe install: does NOT overwrite any existing files.
+  --upgrade, -u   Refresh framework files (scripts, skills, template, core rules, AGENTS.md)
+                  while preserving user data (memory/, outputs/, guardrails.json, custom files).
+  --force, -f     Overwrite every copied file.
 
 Examples:
   ./init-global.sh
+  ./init-global.sh --upgrade
   ./init-global.sh --force
   ./init-global.sh /path/to/custom-global-agents
 USAGE
 }
 
 force=false
+upgrade=false
 target_arg=""
 
 while [[ $# -gt 0 ]]; do
   case "$1" in
     --force|-f)
       force=true
+      shift
+      ;;
+    --upgrade|-u)
+      upgrade=true
       shift
       ;;
     -h|--help)
@@ -54,14 +64,34 @@ ROOT_DIR="$(cd "$SCRIPT_DIR/../.." && pwd)"
 mkdir -p "$target_arg"
 TARGET="$(cd "$target_arg" && pwd)"
 
+is_upgrade_protected() {
+  local rel="$1"
+  case "$rel" in
+    memory/*|outputs/*|guardrails.json)
+      return 0
+      ;;
+    *)
+      return 1
+      ;;
+  esac
+}
+
 copy_file_safe() {
   local src="$1"
   local dest="$2"
   local rel="$3"
 
   mkdir -p "$(dirname "$dest")"
-  if [[ -f "$dest" && "$force" != true ]]; then
-    echo "  - Kept (already exists): $rel"
+  if [[ -f "$dest" ]]; then
+    if [[ "$force" == true ]]; then
+      cp "$src" "$dest"
+      echo "  + Overwritten: $rel"
+    elif [[ "$upgrade" == true ]] && ! is_upgrade_protected "$rel"; then
+      cp "$src" "$dest"
+      echo "  ^ Upgraded: $rel"
+    else
+      echo "  - Kept (already exists): $rel"
+    fi
   else
     cp "$src" "$dest"
     echo "  + Copied: $rel"
@@ -90,5 +120,5 @@ mkdir -p "$TARGET/outputs"
 
 echo "==> Global dotagents initialized successfully at: $TARGET"
 echo "Next steps:"
-echo "  1. Configure your agent to read: $TARGET/AGENTS.md as Global Instructions."
+echo "  1. Wire installed coding tools safely: $TARGET/scripts/wire-tools.sh --dry-run (then re-run without --dry-run)."
 echo "  2. Run: $TARGET/scripts/doctor.sh to check integrity."
