@@ -56,13 +56,14 @@ for s in "$AGENTS_DIR/scripts"/*.sh "$AGENTS_DIR/scripts"/*.py; do
   fi
 done
 
-# 3. Run validate-skills.sh
+# 3. Run validate-skills.sh and check-skill-collisions.py
 echo
-echo "[3/7] Checking skill validity:"
-if "$AGENTS_DIR/scripts/validate-skills.sh" "$AGENTS_DIR/skills"; then
-  echo "  ✓ All skills pass YAML frontmatter validation"
+echo "[3/7] Checking skill validity & trigger collisions:"
+if "$AGENTS_DIR/scripts/validate-skills.sh" "$AGENTS_DIR/skills" && \
+   python3 "$AGENTS_DIR/scripts/check-skill-collisions.py" "$AGENTS_DIR/skills"; then
+  echo "  ✓ All skills pass format validation and have 0 trigger collisions"
 else
-  echo "  ✗ Skill format error"
+  echo "  ✗ Skill format or trigger collision error"
   failures=$((failures + 1))
 fi
 
@@ -104,8 +105,10 @@ if python3 "$AGENTS_DIR/scripts/test-validate-memory.py" && \
    python3 "$AGENTS_DIR/scripts/test-search-memory.py" && \
    python3 "$AGENTS_DIR/scripts/test-validate-framework.py" && \
    python3 "$AGENTS_DIR/scripts/test-guardrails.py" && \
+   python3 "$AGENTS_DIR/scripts/test-skill-collisions.py" && \
+   python3 "$AGENTS_DIR/scripts/test-check-diff-invariants.py" && \
    python3 "$AGENTS_DIR/scripts/test-skill-distiller.py" >/dev/null; then
-  echo "  ✓ Unit tests passing (validate-memory, search-memory, validate-framework, guardrails, skill-distiller)"
+  echo "  ✓ Unit tests passing (validate-memory, search-memory, validate-framework, guardrails, skill-collisions, diff-invariants, skill-distiller)"
 else
   echo "  ✗ Unit tests failed"
   failures=$((failures + 1))

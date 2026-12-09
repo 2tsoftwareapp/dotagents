@@ -5,12 +5,16 @@ Operational and integrity-check tooling for the dotagents framework:
 ### 1. Health checks & deterministic guardrails
 - `doctor.sh` — Full system check: core directories, executable permissions, skill validity, framework invariants & script syntax, memory schema, project guardrails, and unit tests.
 - `validate-skills.sh` — Skill format contract: YAML frontmatter, kebab-case `name` matching the directory, and the required sections (`## When to use`, `## When not to use`, a `## <something> process` heading, `## Rules`, `## Completion criteria`). Pass an optional second argument to check a single skill.
+- `check-skill-collisions.py` — Trigger/routing collision detector across `.agents/skills/*/SKILL.md` (Jaccard token overlap over `description` + `## When to use`).
+- `check-diff-invariants.py` — Anti-shortcutting and policy-tamper verifier on `git diff`: catches newly added test skips/suppressions, unauthorized edits to `.agents/rules/**` / `.agents/guardrails.json` / `.github/workflows/**`, and out-of-scope file touches (`--allow-paths`).
 - `validate-framework.py` — Deterministic framework & gardening linter: checks skill catalog sync (`skills/README.md` vs disk), `SKILL.md` line budget, `bash -n` / `py_compile` script syntax, and forbidden loose report files in the repository root.
 - `check-guardrails.py` — Reusable project-level deterministic guardrail runner reading `.agents/guardrails.json` (template at `.agents/template/guardrails.json`): enforces `banned_patterns`, `forbidden_imports` (directory/layer boundaries), and `comment_escape_hatches` with actionable root-cause messages.
-- `validate-memory.py` — Validate memory entries against the 15 required frontmatter fields, valid enum values (`type`, `scope`, `status`, `confidence`), and ISO date format per `memory-policy.md`.
+- `validate-memory.py` — Validate memory entries against the 15 required frontmatter fields, valid enum values (`type`, `scope`, `status`, `confidence`), ISO date format, and anti-rot staleness TTL (`--max-age-days`, `--strict-stale`) per `memory-policy.md`.
 - `test-validate-memory.py` — Unit tests for `validate-memory.py`.
 - `test-validate-framework.py` — Unit tests for `validate-framework.py`.
 - `test-guardrails.py` — Unit tests for `check-guardrails.py`.
+- `test-skill-collisions.py` — Unit tests for `check-skill-collisions.py`.
+- `test-check-diff-invariants.py` — Unit tests for `check-diff-invariants.py`.
 - `test-init-project.sh` — Integration test for `init-project.sh`.
 - `test-init-global.sh` — Integration test for `init-global.sh`.
 

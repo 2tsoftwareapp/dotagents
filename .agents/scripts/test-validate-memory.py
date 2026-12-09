@@ -3,6 +3,7 @@
 
 from __future__ import annotations
 
+from datetime import date
 import tempfile
 from pathlib import Path
 import sys
@@ -66,9 +67,45 @@ created: "not-a-date"
         assert any("created" in e for e in errs)
 
 
+def test_staleness_ttl() -> None:
+    base = """---
+schema_version: 1
+id: "MEM-20260101-stale-check"
+title: "Old entry"
+type: pattern
+scope: project
+status: {status}
+created: "2026-01-01"
+updated: "2026-01-01"
+verified_on: "{verified_on}"
+confidence: high
+tags: [test]
+applies_to: any
+sources: [README.md]
+related: []
+supersedes: null
+---
+"""
+    ref = date(2026, 6, 1)
+    with tempfile.TemporaryDirectory() as td:
+        f_stale = Path(td) / "2026-01-01-pattern-stale.md"
+        f_stale.write_text(base.format(status="active", verified_on="2026-01-01"), encoding="utf-8")
+        warns = mod.check_staleness(f_stale, max_age_days=90, today=ref)
+        assert any("Stale active entry" in w for w in warns), f"Expected stale warning, got {warns}"
+
+        f_fresh = Path(td) / "2026-05-20-pattern-fresh.md"
+        f_fresh.write_text(base.format(status="active", verified_on="2026-05-20"), encoding="utf-8")
+        assert mod.check_staleness(f_fresh, max_age_days=90, today=ref) == []
+
+        f_archived = Path(td) / "2026-01-01-pattern-archived.md"
+        f_archived.write_text(base.format(status="archived", verified_on="2026-01-01"), encoding="utf-8")
+        assert mod.check_staleness(f_archived, max_age_days=90, today=ref) == []
+
+
 def main() -> int:
     test_valid_entry()
     test_missing_fields_and_invalid_enum()
+    test_staleness_ttl()
     print("test_validate_memory: ok")
     return 0
 

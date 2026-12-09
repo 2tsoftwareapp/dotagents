@@ -94,3 +94,12 @@ High velocity with AI coding agents comes from investing in the **agent's enviro
 - **Clean up old weeds when banning new ones:** When introducing a guardrail or lint rule to block an anti-pattern, clean up existing occurrences in the same effort or track them explicitly — never let bad patterns spread.
 - **No comments or Markdown as escape hatches:** Do not write code comments or prose notes to rationalize a quick fix, broad catch, or arbitrary timer/sleep instead of fixing the root cause. Comments go stale and are unenforceable; prefer self-explanatory code and enforceable lint rules with clear root-cause guidance.
 - **Fix the inner loop before automating the outer loop:** Never automate or scale an agent workflow whose inner coding loop still produces slop. Harden architecture, static checks and verification first.
+
+### Harness subtraction & anti-over-fencing
+- **Build to delete:** Every major model upgrade absorbs older prompt scaffolding. Measure token cost and cache efficiency alongside accuracy, and periodically prune redundant rules, tools and skill prose.
+- **Anti-over-fencing:** Never append ad-hoc defensive rules to shared instructions after a single incident. Accumulated CYA constraints eventually fence agents into paralysis; require review, deterministic enforcement or an expiry/TTL (`verified_on`).
+
+### Recoverability & SAFE handoffs
+- **Completion is not recoverability:** A timeout means `unknown`, not `failed`. Never blindly retry non-idempotent external writes (tickets, PRs, deployments, API mutations); inspect state first and use compensating actions for committed effects.
+- **Restore context, not side effects:** Treat approvals as single-use fencing tokens; on session resume, restore context only and re-verify before mutating external state.
+- **Bounded autonomy:** Cap retry loops (e.g., max 5 CI-fix attempts), deduplicate concurrent triggers, and halt runaway automations automatically after consecutive failures.

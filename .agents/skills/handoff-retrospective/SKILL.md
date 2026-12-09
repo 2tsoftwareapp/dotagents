@@ -12,12 +12,13 @@ description: "Hand off unfinished tasks between sessions/agents/people and summa
 - The task is small and finished, with no loose ends or lessons worth keeping; a short summary is enough.
 
 ## Handoff process
-1. Record the goal, scope, current status and changes already made.
-2. List important files/paths, commands already run and their actual results.
-3. State what is unfinished, blockers, assumptions, risks and next steps that can be acted on immediately.
-4. List uncommitted changes or user-edited files that the next person must preserve.
-5. Note related memory/ADR if any; do not copy memory wholesale into the handoff.
-6. Use `.agents/template/software/handoff.md` when the next person must continue asynchronously.
+1. State an explicit **typed outcome** (`completed`, `partial`, `stale`, `unknown`, or `refused`), plus the goal, scope and changes already made.
+2. List important files/paths, raw commands already run and their actual results; keep `checked = false` strictly separate from `could_not_check`.
+3. Separate verified **observations** (with file/commit/timestamp provenance) from **inferences** so the next agent does not treat guesses as confirmed facts.
+4. State what is unfinished, blockers, assumptions, external side effects already committed (or uncertain after a timeout), risks and next steps that can be acted on immediately.
+5. List uncommitted changes or user-edited files that the next person must preserve.
+6. Note related memory/ADR if any; do not copy memory wholesale into the handoff.
+7. Use `.agents/template/software/handoff.md` when the next person must continue asynchronously.
 
 ## Retrospective process
 1. Base it on facts: goals, results, deviations, waiting time, bugs, tests and rollout.
@@ -27,6 +28,7 @@ description: "Hand off unfinished tasks between sessions/agents/people and summa
 
 ## Rules
 - Do not write "done" if any step remains unverified.
+- Restore context, not side effects: when resuming from a handoff or timeout, verify external state before replaying any non-idempotent write.
 - Do not assume the next agent/session can access the current conversation; hand off enough context.
 - Do not put secrets in the handoff.
 - When using the handoff or retrospective template, write the document to a `.md` file; chat only summarizes what was done, what comes next and the handoff file path.

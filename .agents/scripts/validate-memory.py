@@ -16,7 +16,7 @@ from __future__ import annotations
 import argparse
 import re
 import sys
-from datetime import datetime
+from datetime import date, datetime
 from pathlib import Path
 
 REQUIRED_FIELDS = (
@@ -149,10 +149,48 @@ def validate_file(path: Path) -> list[str]:
     return errors
 
 
+def check_staleness(
+    path: Path, max_age_days: int = 90, today: date | None = None
+) -> list[str]:
+    """Return staleness warnings for active memory entries past the TTL."""
+    if max_age_days <= 0:
+        return []
+    content = path.read_text(encoding="utf-8")
+    fm_res = parse_frontmatter(content)
+    if not fm_res:
+        return []
+    fields, _ = fm_res
+    raw_status = fields.get("status", "").split("#")[0].strip().strip("\"'")
+    if raw_status != "active":
+        return []
+
+    raw_v = fields.get("verified_on", "").split("#")[0].strip().strip("\"'")
+    if raw_v == "unknown" or not raw_v:
+        return [
+            "Active entry has verified_on='unknown' — re-verify against current code or set status: needs-review."
+        ]
+    if not is_valid_iso_date(raw_v):
+        return []
+
+    ref_day = today or date.today()
+    verified_day = datetime.strptime(raw_v, "%Y-%m-%d").date()
+    age_days = (ref_day - verified_day).days
+    if age_days > max_age_days:
+        return [
+            f"Stale active entry: verified_on={raw_v} ({age_days} days ago > TTL {max_age_days}d). "
+            "Re-verify against current code, downgrade to status: needs-review, or archive."
+        ]
+    return []
+
+
 def main() -> int:
     parser = argparse.ArgumentParser(description="Validate memory entry files against memory-policy.md schema.")
     parser.add_argument("paths", nargs="*", default=[".agents/memory/entries", ".agents/memory/archive"],
                         help="Directories or files to validate (default: .agents/memory/entries, .agents/memory/archive)")
+    parser.add_argument("--max-age-days", type=int, default=90,
+                        help="Staleness TTL in days for status: active entries (default: 90; 0 disables).")
+    parser.add_argument("--strict-stale", action="store_true",
+                        help="Treat stale active entries as validation errors (non-zero exit).")
     args = parser.parse_args()
 
     files_to_check: list[Path] = []
@@ -171,19 +209,30 @@ def main() -> int:
         return 0
 
     total_errors = 0
+    total_stale = 0
     for f in files_to_check:
         errs = validate_file(f)
+        stale_warns = check_staleness(f, max_age_days=args.max_age_days)
         if errs:
             total_errors += len(errs)
             print(f"FAIL {f}:")
             for e in errs:
                 print(f"  - {e}")
+        if stale_warns:
+            total_stale += len(stale_warns)
+            label = "FAIL" if args.strict_stale else "WARN"
+            print(f"{label} {f}:")
+            for w in stale_warns:
+                print(f"  - {w}")
+            if args.strict_stale:
+                total_errors += len(stale_warns)
 
     if total_errors > 0:
         print(f"\nValidation failed: {total_errors} error(s) across {len(files_to_check)} file(s).")
         return 1
 
-    print(f"OK: validated {len(files_to_check)} memory entries, all valid per memory-policy.md.")
+    stale_note = f" ({total_stale} stale warning(s))" if total_stale else ""
+    print(f"OK: validated {len(files_to_check)} memory entries, all valid per memory-policy.md{stale_note}.")
     return 0
 
 

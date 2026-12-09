@@ -50,13 +50,15 @@ description: "Automatically analyze and distill technical lessons after any turn
      ```bash
      python3 .agents/scripts/promote-skill.py <skill-name-kebab-case>
      ```
-   - Run the catalog integrity check:
+   - Run the catalog integrity and trigger-collision checks:
      ```bash
      .agents/scripts/validate-skills.sh .agents/skills
+     python3 .agents/scripts/check-skill-collisions.py .agents/skills
      ```
 
 ## Rules
 - **Deterministic before prose:** Never add a skill or rule when a lint rule, type check, guardrail (`check-guardrails.py`), API change or unit test can enforce the lesson deterministically.
+- **Strict contracts over generic concepts:** Frontier models already know generic conceptual advice; spend `SKILL.md` tokens only on exact flags, schemas, invariants, commands and non-obvious edge cases, and prune redundant prose on model upgrades.
 - **Quality over quantity:** Do not create junk skills for basic tasks already covered in the standard documentation.
 - **Verification is mandatory:** Distill a solution only when you have real run evidence (tests pass, exit code 0).
 - **Follow the naming standard:** The skill name must be kebab-case and match the directory containing the `SKILL.md` file.
