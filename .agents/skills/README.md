@@ -23,6 +23,7 @@ A skill describes **how to carry out one kind of work**; a template describes **
 | Find/update/distill memory | `memory-curation` | `memory-entry.md`, `memory-evaluation.md` |
 | Self-learning, distill skills after a turn/task | `self-learning-loop` | `.agents/template/skill/SKILL.md` |
 | Handoff or retrospective | `handoff-retrospective` | `handoff.md`, `retrospective.md` |
+| Highlight one key conclusion in Hermes Desktop | `hermes-important-highlight` | Inline directive (`::important{...}`) |
 
 ## Sample process chains
 

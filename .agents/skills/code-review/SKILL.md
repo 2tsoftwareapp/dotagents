@@ -12,11 +12,12 @@ description: "Review code changes based on the diff and surrounding context, pri
 
 ## Process
 1. Read the requirements/acceptance criteria and related memory; define the diff scope.
-2. Read the diff together with surrounding code, callers/callees, tests, schema and related contracts.
-3. Look for logic errors, state handling, race conditions, validation, access control, data leaks, backward compatibility and regressions.
+2. Inspect verification artifacts first (test logs, runtime recordings/screenshots, state diagrams, invariant checks) alongside the diff, surrounding code, callers/callees, tests, schema and related contracts.
+3. Look for logic errors, state handling, race conditions, validation, access control, data leaks, backward compatibility, regressions and workaround/justification comments masking root causes.
 4. Check whether new tests actually catch the defect or guarantee the required behavior.
-5. Rank findings by impact; each finding needs a specific location, trigger condition, impact and remediation direction.
-6. Record findings in `code-review.md` if the review is large or history must be kept. If you find no issues, state the scope you examined and its limits.
+5. For recurring or preventable defects, recommend a deterministic guardrail (API constraint, lint rule, `.agents/guardrails.json` rule or test) so the issue does not need manual review again.
+6. Rank findings by impact; each finding needs a specific location, trigger condition, impact and remediation direction.
+7. Record findings in `code-review.md` if the review is large or history must be kept. If you find no issues, state the scope you examined and its limits.
 
 ## Rules
 - Only report what the diff/code/tests support; do not create findings from unverified speculation.

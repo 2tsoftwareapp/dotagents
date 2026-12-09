@@ -77,3 +77,20 @@ Agent communication follows the 4 Tone of Voice principles:
 
 ### 14. Keep it logically awesome
 - From architecture and code quality to the agent's interactive experience: everything must be logically sound, coherent, and give developers full confidence and satisfaction.
+
+---
+
+## Pillar 5: High-Trust Agent Environment (Deterministic First, Prose Last)
+
+High velocity with AI coding agents comes from investing in the **agent's environment**, not from blind trust or ever-growing prose rules. Follow the **Inverted Pyramid** when hardening a codebase:
+
+1. **Codebase & architecture (deterministic — highest leverage):** Eliminate nuanced footguns at the API or directory-boundary level (for example, restrict nuance-heavy APIs to internal framework wrappers; encode runtime/layer boundaries through top-level directory structure).
+2. **Static analysis & automated tests (deterministic):** Turn every repeated agent correction into a lint rule with an actionable root-cause error message, a type constraint, a dependency boundary check or an automated test.
+3. **Verification (runtime & formal):** Invest heavily in letting agents run and verify their own work — reusable runtime verification CLIs, user-facing feature maps, property-based tests, statecharts and formal checks for high-risk invariants.
+4. **Prose (lowest leverage — last resort):** Rules, skills and `AGENTS.md` are reserved for judgment calls that cannot be enforced deterministically.
+
+### Codebase gardening
+- **Your codebase is the agent's largest input:** Any workaround, deprecated API, anti-pattern or tech debt left in the repository will be copied by the next agent as the "established pattern".
+- **Clean up old weeds when banning new ones:** When introducing a guardrail or lint rule to block an anti-pattern, clean up existing occurrences in the same effort or track them explicitly — never let bad patterns spread.
+- **No comments or Markdown as escape hatches:** Do not write code comments or prose notes to rationalize a quick fix, broad catch, or arbitrary timer/sleep instead of fixing the root cause. Comments go stale and are unenforceable; prefer self-explanatory code and enforceable lint rules with clear root-cause guidance.
+- **Fix the inner loop before automating the outer loop:** Never automate or scale an agent workflow whose inner coding loop still produces slop. Harden architecture, static checks and verification first.

@@ -2,11 +2,15 @@
 
 Operational and integrity-check tooling for the dotagents framework:
 
-### 1. Health checks & validation
-- `doctor.sh` — Full system check: core directories, executable permissions, skill validity, memory schema, and unit tests.
+### 1. Health checks & deterministic guardrails
+- `doctor.sh` — Full system check: core directories, executable permissions, skill validity, framework invariants & script syntax, memory schema, project guardrails, and unit tests.
 - `validate-skills.sh` — Skill format contract: YAML frontmatter, kebab-case `name` matching the directory, and the required sections (`## When to use`, `## When not to use`, a `## <something> process` heading, `## Rules`, `## Completion criteria`). Pass an optional second argument to check a single skill.
+- `validate-framework.py` — Deterministic framework & gardening linter: checks skill catalog sync (`skills/README.md` vs disk), `SKILL.md` line budget, `bash -n` / `py_compile` script syntax, and forbidden loose report files in the repository root.
+- `check-guardrails.py` — Reusable project-level deterministic guardrail runner reading `.agents/guardrails.json` (template at `.agents/template/guardrails.json`): enforces `banned_patterns`, `forbidden_imports` (directory/layer boundaries), and `comment_escape_hatches` with actionable root-cause messages.
 - `validate-memory.py` — Validate memory entries against the 15 required frontmatter fields, valid enum values (`type`, `scope`, `status`, `confidence`), and ISO date format per `memory-policy.md`.
 - `test-validate-memory.py` — Unit tests for `validate-memory.py`.
+- `test-validate-framework.py` — Unit tests for `validate-framework.py`.
+- `test-guardrails.py` — Unit tests for `check-guardrails.py`.
 - `test-init-project.sh` — Integration test for `init-project.sh`.
 - `test-init-global.sh` — Integration test for `init-global.sh`.
 

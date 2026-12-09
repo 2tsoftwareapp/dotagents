@@ -29,19 +29,22 @@ Match the process to the risk and honor the core principles in `rules/engineerin
 - Follow the project's existing patterns, unless that pattern is the confirmed cause of the defect.
 - Keep the change scope clear; avoid unrelated refactoring (minimal diff).
 - Clean cutover: migrate every caller, remove dead code and temporary shims, leave no unfinished `TODO: implement` (*Half measures are as bad as nothing at all*).
+- Codebase gardening: do not leave workarounds or justification comments explaining why a quick fix is "acceptable" — fix the root cause or encode the constraint deterministically so future agents do not copy the anti-pattern.
 - Add or update tests together with the behavior change.
 - For data changes, define migration, compatibility, backfill and rollback where applicable.
 
 ## Phase 5 — Verify
 
-- Run the most relevant automated checks: unit, integration, e2e, lint, type check, build, migration checks or a reproducible manual scenario.
+- Run the most relevant automated checks: unit, integration, e2e, lint, type check, guardrails (`check-guardrails.py` when configured), build, migration checks or a reproducible runtime verification scenario.
+- Match verification depth to risk: use reusable runtime CLIs + feature maps for interactive flows, and consider property-based testing, statecharts or formal verification for critical concurrency/state invariants.
 - Check acceptance criteria and the important error and edge paths, not just the happy path (*Design for failure*).
 - Performance is a required feature: a feature is done only when it runs fast, does not leak memory and does not create N+1 queries (*It’s not fully shipped until it’s fast*).
-- Report the commands and results, the checks you skipped, the assumptions and the remaining risks.
+- Report the commands, verification artifacts (logs, screenshots, recordings, diagrams) and results, plus the checks you skipped, assumptions and remaining risks.
 
 ## Phase 6 — Review and release
 
-- Review the diff for correctness, regression risk, security, logging, compatibility and accidentally added secrets.
+- Review verification artifacts alongside the diff for correctness, regression risk, security, logging, compatibility and accidentally added secrets.
+- When a review catches a recurring or preventable defect, prefer turning the lesson into a deterministic check (API constraint, lint rule, guardrail or test) before adding another prose rule.
 - Update documentation, config, migrations and release notes when needed.
 - For high-risk deployment changes, state the rollout, the health signals and the rollback conditions.
 

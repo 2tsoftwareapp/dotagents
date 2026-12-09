@@ -59,7 +59,7 @@ The goal is to turn memory into a **knowledge base that can be searched, verifie
 6. **Never store secrets:** no tokens, passwords, private keys, personal data or logs containing sensitive information in memory.
 7. **Consistent language:** prose defaults to English; technical identifiers and structured metadata stay in English. Detailed rules live in `.agents/rules/language.md`.
 8. **Clear output boundary:** chat carries only a short summary (Executive Summary); every detailed report that follows a template must be written to a Markdown file (`.md`) under `~/.agents/outputs/<project>/reports/` per `rules/deliverables-and-reporting.md`, never dumped into the repository.
-9. **Canonical engineering philosophy (The Zen of GitHub):** shape behavior and code quality on 14 core principles: practicality beats purity, anything added dilutes everything else, half measures are as bad as nothing at all, and design for failure. Details in `.agents/rules/engineering-philosophy.md`.
+9. **Canonical engineering philosophy (The Zen of GitHub + High-Trust Agent Environment):** shape behavior and code quality on 14 Zen principles plus the **Inverted Pyramid** (architecture & deterministic checks first, runtime/formal verification second, prose rules last), codebase gardening and banning comment escape hatches. Details in `.agents/rules/engineering-philosophy.md`.
 
 ## 2. Structure
 

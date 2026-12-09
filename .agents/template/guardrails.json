@@ -1,0 +1,38 @@
+{
+  "ignore_dirs": [".agents"],
+  "banned_patterns": [
+    {
+      "id": "no-use-effect-in-product-code",
+      "pattern": "\\buseEffect\\s*\\(",
+      "include_globs": ["src/**/*.ts", "src/**/*.tsx", "src/**/*.js", "src/**/*.jsx"],
+      "exclude_globs": ["src/framework/**"],
+      "message": "Avoid raw useEffect in product code. Use a declarative state/data-fetching primitive or wrap the effect inside src/framework/."
+    },
+    {
+      "id": "no-unfinished-todo-implement",
+      "pattern": "TODO:\\s*implement",
+      "include_globs": ["src/**"],
+      "exclude_globs": [],
+      "message": "Half measures are forbidden: finish the implementation cleanly instead of leaving TODO: implement."
+    }
+  ],
+  "forbidden_imports": [
+    {
+      "id": "no-main-in-renderer",
+      "from_globs": ["electron-renderer/**"],
+      "exclude_globs": [],
+      "forbidden_targets": ["electron-main"],
+      "message": "Renderer code must not import from electron-main. Communicate over a typed IPC contract instead."
+    }
+  ],
+  "comment_escape_hatches": [
+    {
+      "id": "no-untracked-lint-disable",
+      "pattern": "(eslint-disable|@ts-ignore|@ts-expect-error|#\\s*noqa)",
+      "include_globs": ["src/**"],
+      "exclude_globs": ["src/**/*.test.*", "src/**/*.spec.*"],
+      "allow_if_matches": "(ISSUE-[0-9]+|#[0-9]+)",
+      "message": "Do not suppress lint/type checks without fixing the root cause (or referencing a tracking issue like #123)."
+    }
+  ]
+}

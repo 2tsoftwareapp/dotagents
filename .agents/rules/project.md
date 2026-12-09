@@ -35,6 +35,16 @@
 - Performance / reliability: TODO
 - Migration / deployment / rollback constraints: TODO
 
+## Deterministic guardrails & banned patterns
+- Banned APIs / nuance-heavy footguns (and allowed wrapper paths): TODO
+- Directory/layer import boundaries (e.g., renderer vs main, domain vs infra): TODO
+- Guardrail config file: `.agents/guardrails.json` (checked by `.agents/scripts/check-guardrails.py` when present)
+
+## Feature map & runtime verification
+- User-facing feature map (shared vocabulary for UI/API areas): TODO
+- Reusable runtime verification CLI / smoke commands: TODO
+- High-risk invariants (property tests, statecharts, formal checks): TODO
+
 ## Documentation language
 - Default language: English
 - Exceptions / scope (if any): TODO

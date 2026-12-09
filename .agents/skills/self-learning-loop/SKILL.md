@@ -14,11 +14,18 @@ description: "Automatically analyze and distill technical lessons after any turn
 - Routine interactions, simple documentation lookups or explanatory questions that produce no reusable knowledge.
 - Problems that are one-off and temporary with no chance of recurrence.
 - The solution has not been verified in practice (do not distill unverified hypotheses).
+- The failure can be **eliminated deterministically** in code, API design, lint rules, types, dependency boundaries or `.agents/guardrails.json` — encode the check in code first instead of adding another prose skill.
 
 ## Process
 1. **Signal capture:**
    - Identify: (a) the initial symptoms/error, (b) the root cause, (c) the exact action/syntax that produced the successful result, (d) applicability conditions.
-2. **Duplicate check & draft creation:**
+2. **Escalation ladder — deterministic first, prose last (mandatory):**
+   Before drafting any skill or rule, ask in order:
+   1. *Can architecture/API design make this mistake impossible?* (e.g., encapsulate nuanced APIs, enforce layer boundaries by directory).
+   2. *Can a deterministic check catch it automatically?* (lint rule with a root-cause error message, type constraint, test, or `.agents/guardrails.json` rule checked by `check-guardrails.py`).
+   3. *Can a reusable verification script/CLI verify it at runtime?*
+   4. *Only if the lesson genuinely requires judgment that cannot be enforced deterministically*, proceed to step 3 to distill a skill.
+3. **Duplicate check & draft creation:**
    - Run the script that checks for duplicates and creates a draft in the staging directory:
      ```bash
      python3 .agents/scripts/skill-distiller.py \
@@ -33,12 +40,12 @@ description: "Automatically analyze and distill technical lessons after any turn
        --code "<Command or sample code>"
      ```
    - If the script detects high overlap with an existing skill: open the old skill and add the gotcha/edge case instead of creating a duplicate.
-3. **Draft quality verification:**
+4. **Draft quality verification:**
    - Run a dry-run check with the promote script:
      ```bash
      python3 .agents/scripts/promote-skill.py <skill-name-kebab-case> --dry-run
      ```
-4. **Approval & promotion to the official library:**
+5. **Approval & promotion to the official library:**
    - Present a summary of the new skill to the user (or move it into the official library if already authorized):
      ```bash
      python3 .agents/scripts/promote-skill.py <skill-name-kebab-case>
@@ -49,6 +56,7 @@ description: "Automatically analyze and distill technical lessons after any turn
      ```
 
 ## Rules
+- **Deterministic before prose:** Never add a skill or rule when a lint rule, type check, guardrail (`check-guardrails.py`), API change or unit test can enforce the lesson deterministically.
 - **Quality over quantity:** Do not create junk skills for basic tasks already covered in the standard documentation.
 - **Verification is mandatory:** Distill a solution only when you have real run evidence (tests pass, exit code 0).
 - **Follow the naming standard:** The skill name must be kebab-case and match the directory containing the `SKILL.md` file.
