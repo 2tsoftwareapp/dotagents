@@ -51,7 +51,9 @@ The goal is to turn memory into a **knowledge base that can be searched, verifie
 > ````
 >
 > #### 🔄 Prompt 3: Safe upgrade (already using `dotagents`)
-> Refresh framework scripts, core rules, skills and templates while preserving your `memory/`, `outputs/`, `AGENTS.md`, `rules/project.md` and `guardrails.json`:
+> Refresh framework scripts, core rules, skills and templates while preserving your `memory/`, `outputs/` and `guardrails.json` (a project upgrade also keeps its root `AGENTS.md` and `rules/project.md`).
+>
+> A global upgrade overwrites every file the repository ships, including `~/.agents/AGENTS.md`, `rules/*` and each shipped `SKILL.md`. Keep machine-local additions in files the repository does not ship, such as `~/.agents/skills/<skill>/references/local-notes.md` or `~/.agents/TOOLS.md`, or back up `~/.agents` first.
 >
 > ````markdown
 > Safely upgrade `dotagents` to the latest version without overwriting my custom project rules or memory:
@@ -155,11 +157,12 @@ If your tool does not read `AGENTS.md`, use that tool's own instruction/config f
 
 ## 4. How skills and templates work together
 
-The framework ships lifecycle skills: requirements discovery, solution design, implementation, bug investigation, testing, code review, security review, release/deployment, incident response, refactoring, memory curation, self-learning skill distillation (`self-learning-loop`) and handoff/retrospective. See `.agents/skills/README.md` to pick a skill per task.
+The framework ships lifecycle skills: project join (enter or resume a large repo from the right worktree), requirements discovery, solution design, implementation, bug investigation, testing, code review, security review, release/deployment, incident response, refactoring, memory curation, self-learning skill distillation (`self-learning-loop`) and handoff/retrospective. See `.agents/skills/README.md` to pick a skill per task.
 
 - **Skill** describes the process, triggers and completion criteria.
 - **Template** defines the document/output format for when you actually need one.
 - **Rule** states constraints that apply across the board.
+- **Fresh-reader review:** `solution-design` and `code-review` hand the review to a subagent that sees only the document or diff and the cited source, never the authoring conversation. It paraphrases the proposal or change first; a section it cannot paraphrase, or a paraphrase that misses the intent, is a Blocker. Idea adapted from Google's [Elephant-Goldfish Model](https://github.com/google/elephant-goldfish-model).
 - **Self-learning loop:** after each round that fixes a mistake or solves a new problem, the agent extracts the lesson, checks for duplicates and creates a skill draft via `skill-distiller.py` and `promote-skill.py`.
 
 Never load every skill at once. Pick the relevant one; small tasks use the short path, large or high-risk tasks go through the full verification gates. Skills are auto-discovered only when the agent supports them and the directory is configured correctly; dropping files into `.agents/skills/` does not guarantee that every tool has loaded them.
