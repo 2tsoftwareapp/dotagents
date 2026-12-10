@@ -12,6 +12,9 @@ description: "Review code changes based on the diff and surrounding context, pri
 
 ## Process
 1. Read the requirements/acceptance criteria and related memory; define the diff scope.
+   - **Fresh-reader review:** when the reviewing agent also wrote the change, delegate the review to a subagent that gets only the requirement, the diff or commit range and repository access, never the implementation conversation.
+   - The reviewer first paraphrases, from the diff alone, what the change does and why. If it cannot, or the paraphrase does not match the requirement, report that as a finding: a Blocker when behavior differs, otherwise an unclear change.
+   - If no subagent is available, state that the review was not independent.
 2. **Receipts-first review:** Inspect raw tool receipts (command outputs, test logs, `check-diff-invariants.py` output, runtime recordings/screenshots, state diagrams) independently of the worker's summary to avoid narrative anchoring, then read the diff with surrounding code, callers/callees, tests and contracts.
 3. Look for logic errors, state handling, race conditions, validation, access control, data leaks, backward compatibility, regressions, test-weakening shortcuts (`.skip`, deleted assertions) and workaround/justification comments masking root causes.
 4. Check whether new tests actually catch the defect or guarantee the required behavior.

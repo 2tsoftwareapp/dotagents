@@ -20,7 +20,11 @@ description: "Design the technical solution, data flow, API contract, schema cha
 5. Use `technical-design.md` for designs affecting many components. Use `adr.md` when a decision has long-term value or is hard to reverse.
 6. Use `implementation-plan.md` when you need to split the work into ordered steps with dependencies and verification criteria.
 7. Define the test, rollout, migration and rollback strategy matching the risk.
-8. Continue to implementation once the key decisions are clear; small tasks do not need to wait for a formal document.
+8. **Fresh-reader review** for a design that others will build from or that is hard to reverse: give a subagent only the design document and the source paths it cites, never this conversation, so it cannot inherit the author's unstated assumptions.
+   - It first paraphrases, in its own words, what the design proposes and how the current system works according to the document. A section it cannot paraphrase, or a paraphrase that differs from the intent, is a Blocker.
+   - It then reports undefined project-specific terms, assumed prerequisites and claims that do not match the cited code.
+   - If no subagent is available, say the review was not independent instead of reviewing it yourself as if it were.
+9. Continue to implementation once the key decisions are clear; small tasks do not need to wait for a formal document.
 
 ## Rules
 - Follow existing conventions and dependencies unless there is evidence a change is needed.
@@ -31,6 +35,7 @@ description: "Design the technical solution, data flow, API contract, schema cha
 ## Completion criteria
 - The main flow, failure modes, risks, decisions and verification approach are clear enough to implement.
 - Every necessary ADR has been recorded, or the reason for not creating one is stated.
+- When a fresh-reader review ran, its paraphrase matches the intent and each Blocker is fixed or explicitly accepted.
 
 ## Related templates
 - `.agents/template/software/technical-design.md`
