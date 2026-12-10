@@ -10,6 +10,7 @@ A skill describes **how to carry out one kind of work**; a template describes **
 
 | Phase/situation | Primary skill | Templates you may use |
 |---|---|---|
+| Join a project or module | `project-join` | — |
 | Clarify a feature | `requirements-discovery` | `feature-spec.md` |
 | Design/API/data/architecture | `solution-design` | `technical-design.md`, `adr.md`, `implementation-plan.md` |
 | Write or change code | `implementation` | `implementation-plan.md` when needed |

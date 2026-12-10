@@ -107,6 +107,12 @@ copy_file_safe() {
   local rel="$3"
 
   mkdir -p "$(dirname "$dest")"
+  # A skill symlinked from the target back into this repo resolves to the same file;
+  # cp would fail and, under set -e, abort the rest of the install.
+  if [[ "$src" -ef "$dest" ]]; then
+    echo "  = Same file (symlinked): $rel"
+    return 0
+  fi
   if [[ -f "$dest" ]]; then
     if [[ "$force" == true ]]; then
       cp "$src" "$dest"

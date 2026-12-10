@@ -27,3 +27,4 @@ jobs:
           ./.agents/scripts/test-init-project.sh
           ./.agents/scripts/test-init-global.sh
           ./.agents/scripts/test-wire-tools.sh
+          PYTHONPATH=.agents/skills/project-join/scripts python3 -m unittest discover -s tests -p test_project_join.py
