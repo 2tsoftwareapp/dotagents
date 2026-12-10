@@ -20,6 +20,10 @@ jobs:
         with:
           python-version: "3.11"
 
+      # project-join falls back to ripgrep for code lookup; its tests run the real rg.
+      - name: Install ripgrep
+        run: sudo apt-get update && sudo apt-get install -y ripgrep
+
       - name: Run Doctor & Tests
         run: |
           chmod +x .agents/scripts/*.sh .agents/scripts/*.py
